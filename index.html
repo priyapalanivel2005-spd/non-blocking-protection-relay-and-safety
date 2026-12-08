@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101820">
+    <title>Protection relay live dashboard</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        background: #101820;
+        color: #eef4f7;
+      }
+
+      body {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 32px 20px;
+      }
+
+      h1 {
+        margin-bottom: 4px;
+      }
+
+      .subtitle,
+      .updated {
+        color: #a9bac5;
+      }
+
+      .status,
+      .notice {
+        margin: 22px 0;
+        padding: 13px 16px;
+        border: 1px solid #536571;
+        border-radius: 10px;
+        line-height: 1.5;
+      }
+
+      .status[data-connected="true"] {
+        border-color: #3caf83;
+      }
+
+      .status[data-connected="false"] {
+        border-color: #d29d44;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 14px;
+      }
+
+      .card {
+        min-height: 100px;
+        padding: 18px;
+        border: 1px solid #344550;
+        border-radius: 12px;
+        background: #182630;
+      }
+
+      .label {
+        color: #b6c6d0;
+        font-size: 0.9rem;
+      }
+
+      .value {
+        margin-top: 12px;
+        font-size: clamp(1.35rem, 3vw, 2rem);
+        font-weight: 650;
+        overflow-wrap: anywhere;
+      }
+
+      .updated {
+        margin-top: 18px;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 520px) {
+        body {
+          padding: 22px 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Protection relay dashboard</h1>
+      <p class="subtitle">Live values from the Wokwi simulation only.</p>
+
+      <div id="status" class="status" data-connected="false" role="status" aria-live="polite">
+        Loading MQTT client…
+      </div>
+
+      <section class="grid" aria-label="Latest simulated protection readings">
+        <article class="card">
+          <div class="label">Voltage</div>
+          <div id="voltage" class="value">—</div>
+        </article>
+        <article class="card">
+          <div class="label">Current</div>
+          <div id="current" class="value">—</div>
+        </article>
+        <article class="card">
+          <div class="label">Protection state</div>
+          <div id="state" class="value">—</div>
+        </article>
+        <article class="card">
+          <div class="label">Active fault</div>
+          <div id="fault" class="value">—</div>
+        </article>
+        <article class="card">
+          <div class="label">Relay</div>
+          <div id="relay" class="value">—</div>
+        </article>
+      </section>
+
+      <p id="notice" class="notice">
+        Waiting for Wokwi telemetry. Start the simulation with the MQTT-enabled
+        sketch; the diagram does not need changes.
+      </p>
+      <p id="updated" class="updated">No readings received yet.</p>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js"></script>
+    <script>
+      const brokerUrl = "wss://broker.hivemq.com:8884/mqtt";
+      const topic =
+        "protection-relay/83abfebf627b4be08b6311f2769bcc59/telemetry";
+      const status = document.getElementById("status");
+      const notice = document.getElementById("notice");
+      const updated = document.getElementById("updated");
+      const validStates = ["STARTUP", "NORMAL", "FAULT", "RECOVERY"];
+      const validFaults = [
+        "NO FAULT",
+        "UNDERVOLTAGE",
+        "OVERVOLTAGE",
+        "OVERCURRENT",
+      ];
+      const validRelays = ["CONNECTED", "DISCONNECTED"];
+      let lastMessageAt = null;
+
+      function setStatus(message, connected) {
+        status.textContent = message;
+        status.dataset.connected = String(connected);
+      }
+
+      function showReading(payload) {
+        let data;
+        try {
+          data = JSON.parse(new TextDecoder().decode(payload));
+        } catch (_error) {
+          notice.textContent = "Received invalid JSON from the MQTT topic.";
+          return;
+        }
+
+        if (
+          !data ||
+          typeof data.voltage !== "number" ||
+          !Number.isFinite(data.voltage) ||
+          data.voltage < 0 ||
+          data.voltage > 300 ||
+          typeof data.current !== "number" ||
+          !Number.isFinite(data.current) ||
+          data.current < 0 ||
+          data.current > 5 ||
+          !validStates.includes(data.state) ||
+          !validFaults.includes(data.fault) ||
+          !validRelays.includes(data.relay)
+        ) {
+          notice.textContent = "Received telemetry with invalid or unexpected values.";
+          return;
+        }
+
+        lastMessageAt = Date.now();
+        document.getElementById("voltage").textContent =
+          `${data.voltage.toFixed(2)} V`;
+        document.getElementById("current").textContent =
+          `${data.current.toFixed(2)} A`;
+        document.getElementById("state").textContent = data.state;
+        document.getElementById("fault").textContent = data.fault;
+        document.getElementById("relay").textContent = data.relay;
+        notice.textContent = "Receiving live telemetry from the simulation.";
+        updated.textContent = `Last message received: ${new Date().toLocaleTimeString()}`;
+      }
+
+      if (!window.mqtt) {
+        setStatus("Could not load MQTT.js from the CDN.", false);
+        notice.textContent = "Check your internet connection and reload this page.";
+      } else {
+        const clientId = `relay-pages-${Math.random().toString(16).slice(2, 12)}`;
+        const client = window.mqtt.connect(brokerUrl, {
+          clientId,
+          clean: true,
+          connectTimeout: 10000,
+          reconnectPeriod: 3000,
+          keepalive: 30,
+        });
+
+        client.on("connect", () => {
+          setStatus("Connected to MQTT broker; subscribing for Wokwi data…", true);
+          client.subscribe(topic, { qos: 0 }, (error) => {
+            if (error) {
+              setStatus(`MQTT subscription failed: ${error.message}`, false);
+              return;
+            }
+            setStatus("Connected to MQTT broker; waiting for Wokwi telemetry", true);
+          });
+        });
+
+        client.on("reconnect", () => {
+          setStatus("Reconnecting to MQTT broker…", false);
+        });
+
+        client.on("offline", () => {
+          setStatus("MQTT broker offline; reconnecting automatically…", false);
+        });
+
+        client.on("error", (error) => {
+          setStatus(`MQTT error: ${error.message}`, false);
+        });
+
+        client.on("message", (receivedTopic, payload) => {
+          if (receivedTopic === topic) {
+            showReading(payload);
+          }
+        });
+      }
+
+      setInterval(() => {
+        if (lastMessageAt && Date.now() - lastMessageAt > 5000) {
+          notice.textContent =
+            "No new telemetry for 5 seconds. Showing the last reading received.";
+        }
+      }, 1000);
+    </script>
+  </body>
+</html>

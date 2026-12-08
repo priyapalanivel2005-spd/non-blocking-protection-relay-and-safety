@@ -12,6 +12,7 @@ const MQTT_TOPIC =
   "protection-relay/83abfebf627b4be08b6311f2769bcc59/telemetry";
 const HISTORY_LIMIT = 120;
 const DASHBOARD_PATH = path.join(__dirname, "dashboard.html");
+const PAGES_PATH = path.join(__dirname, "index.html");
 
 const clients = new Set();
 const history = [];
@@ -103,12 +104,17 @@ function setBrokerStatus(connected, status) {
 const server = http.createServer((request, response) => {
   const requestUrl = new URL(request.url, `http://${HOST}:${PORT}`);
 
-  if (request.method === "GET" && requestUrl.pathname === "/") {
-    fs.readFile(DASHBOARD_PATH, (error, page) => {
+  if (
+    request.method === "GET" &&
+    (requestUrl.pathname === "/" || requestUrl.pathname === "/index.html")
+  ) {
+    const pagePath =
+      requestUrl.pathname === "/index.html" ? PAGES_PATH : DASHBOARD_PATH;
+    fs.readFile(pagePath, (error, page) => {
       if (error) {
-        console.error("Could not read dashboard.html:", error);
+        console.error(`Could not read ${pagePath}:`, error);
         response.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
-        response.end("Could not load dashboard.html");
+        response.end("Could not load dashboard page");
         return;
       }
 

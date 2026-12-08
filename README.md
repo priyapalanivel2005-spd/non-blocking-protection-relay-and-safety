@@ -18,6 +18,17 @@ npm start
 Open `http://127.0.0.1:3000`. Keep the terminal and Wokwi simulation running
 while you want live readings. After restarting Windows, run `npm start` again.
 
+## Use the public GitHub Pages dashboard
+
+The GitHub Pages URL serves `index.html`, which connects directly to HiveMQ
+using secure MQTT over WebSockets. GitHub Pages is static hosting; it cannot run
+the Node.js `server.js` subscriber. The local dashboard and Pages dashboard both
+use the same MQTT topic.
+
+After pushing changes to the `main` branch, wait for the Pages deployment to
+finish, then open
+`https://priyapalanivel2005-spd.github.io/non-blocking-protection-relay-and-safety/`.
+
 ## Connect Wokwi
 
 1. In Wokwi's Library Manager, add `PubSubClient@2.8.0`.
