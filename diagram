@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "author": "ESP32 Non-Blocking Protection Relay System",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 48, "left": 14.44, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": -270.1, "left": 105.4, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot2", "top": -231.7, "left": 335.8, "attrs": {} },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -41.6,
+      "left": 341.6,
+      "attrs": { "pins": "i2c" }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay1",
+      "top": -16.2,
+      "left": -332.4,
+      "rotate": 270,
+      "attrs": {}
+    },
+    { "type": "wokwi-led", "id": "led1", "top": 217.2, "left": 167, "attrs": { "color": "red" } },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": 246,
+      "left": 282.2,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 349.85,
+      "left": 56.2,
+      "rotate": 180,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 292.25,
+      "left": 65.8,
+      "rotate": 180,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": -199.2,
+      "left": -267,
+      "attrs": { "volume": "0.1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 184.8,
+      "left": -307,
+      "rotate": 180,
+      "attrs": { "color": "green", "xray": "1" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "pot1:GND", "esp:GND.2", "black", [ "v18", "h-18", "*", "h-72", "v-18" ] ],
+    [ "pot1:VCC", "esp:3V3", "red", [ "v8", "h-8", "*", "h-58", "v-8" ] ],
+    [ "pot1:SIG", "esp:34", "green", [ "v34", "h18", "*", "h-38", "v-34" ] ],
+    [ "pot2:GND", "esp:GND.2", "black", [ "v28", "h22", "*", "h-92", "v-28" ] ],
+    [ "pot2:VCC", "esp:3V3", "red", [ "v12", "h42", "*", "h-78", "v-12" ] ],
+    [ "pot2:SIG", "esp:35", "green", [ "v42", "h32", "*", "h-48", "v-42" ] ],
+    [ "lcd1:GND", "esp:GND.2", "black", [] ],
+    [ "lcd1:VCC", "esp:5V", "red", [] ],
+    [ "lcd1:SDA", "esp:21", "green", [] ],
+    [ "lcd1:SCL", "esp:22", "green", [] ],
+    [ "relay1:VCC", "esp:5V", "red", [ "v28.8", "h235.45", "h62" ] ],
+    [ "relay1:GND", "esp:GND.1", "black", [ "v18", "h18", "*", "h-62", "v-18" ] ],
+    [ "relay1:IN", "esp:26", "green", [ "v0", "h35", "*", "h-42", "v0" ] ],
+    [ "esp:18", "r2:2", "green", [ "v34", "h20", "*", "h-18", "v-22" ] ],
+    [ "r2:1", "led1:A", "green", [] ],
+    [ "led1:C", "esp:GND.2", "black", [ "v24", "h-18", "*", "h-58", "v-24" ] ],
+    [ "esp:19", "r1:2", "green", [ "v48", "h42", "*", "h-18", "v-22" ] ],
+    [ "r1:1", "led2:A", "green", [] ],
+    [ "led2:C", "esp:GND.2", "black", [ "v38", "h18", "*", "h-82", "v-38" ] ],
+    [ "bz1:1", "esp:GND.1", "black", [ "v18", "h-22", "*", "h-82", "v-18" ] ],
+    [ "bz1:2", "esp:27", "green", [ "v9.6", "h207.05", "h42" ] ],
+    [ "btn1:1.l", "esp:25", "green", [ "h19.2", "h239.85" ] ],
+    [ "btn1:2.l", "esp:GND.1", "black", [ "h38.4", "v-0.2", "h220.65" ] ]
+  ],
+  "dependencies": {}
+}

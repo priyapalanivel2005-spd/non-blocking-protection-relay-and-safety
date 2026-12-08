@@ -1,0 +1,14 @@
+{
+  "name": "wokwi-protection-relay-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local live MQTT dashboard for the Wokwi protection relay simulation",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.4"
+  }
+}
